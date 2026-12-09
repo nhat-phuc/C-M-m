@@ -1,10 +1,13 @@
 // Prisma CLI configuration.
-// A database URL is only required for commands that connect to PostgreSQL
-// (such as migrations). Build-time prisma generate can run without one.
+// Use the real database URL when available. The local fallback allows
+// Prisma Client generation during deployment builds without connecting.
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
-const datasourceUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+const datasourceUrl =
+  process.env.DIRECT_URL ??
+  process.env.DATABASE_URL ??
+  "postgresql://build:build@127.0.0.1:5432/build";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -12,5 +15,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   engine: "classic",
-  ...(datasourceUrl ? { datasource: { url: datasourceUrl } } : {}),
+  datasource: {
+    url: datasourceUrl,
+  },
 });
