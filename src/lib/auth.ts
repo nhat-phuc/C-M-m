@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 
 function getSecret() {
   const secret = process.env.JWT_SECRET?.trim();
+  console.log("[JWT CHECK]", { exists: Boolean(secret), length: secret?.length ?? 0 });
 
   if (!secret || secret.length < 32) {
     throw new Error("JWT_SECRET chưa được nạp hoặc có ít hơn 32 ký tự.");
