@@ -52,3 +52,4 @@ next-env.d.ts
 *.backup
 *.backup-*
 *.before-dynamic.bak
+/backups/

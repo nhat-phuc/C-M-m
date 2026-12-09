@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createToken } from "@/lib/auth";
+
 
 function redirectError(request: NextRequest, code: string) {
   const response = NextResponse.redirect(new URL(`/?google_error=${code}`, request.url));
@@ -12,6 +13,7 @@ function redirectError(request: NextRequest, code: string) {
 }
 
 export async function GET(request: NextRequest) {
+  await connection();
   try {
     const secret = process.env.JWT_SECRET;
     const clientId = process.env.GOOGLE_CLIENT_ID;
