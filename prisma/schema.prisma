@@ -1,0 +1,437 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  STAFF
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BANNED
+}
+
+enum Region {
+  NORTH
+  CENTRAL
+  SOUTH
+}
+
+enum TreeType {
+  VIRTUAL
+  REAL
+}
+
+enum TreeStage {
+  SEED
+  SAPLING
+  GROWING
+  COMPLETE
+}
+
+enum WalletTransactionType {
+  REGISTER_BONUS
+  LOGIN_BONUS
+  DAILY_CHECKIN
+  SHARE_REWARD
+  PURCHASE_REWARD
+  WATER_SENT
+  ADMIN_ADJUSTMENT
+  REFUND_REVERSAL
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id               String     @id @default(cuid())
+  userCode         String     @unique
+  email            String     @unique
+  passwordHash     String
+  fullName         String
+  phone            String?    @unique
+  avatarUrl        String?
+  role             Role       @default(USER)
+  status           UserStatus @default(ACTIVE)
+  waterBalance     Int        @default(0)
+  totalWaterEarned Int        @default(0)
+  emailVerifiedAt  DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  trees                  Tree[]
+  walletTransactions     WalletTransaction[]
+  sentWaterings          TreeWatering[]
+  dailyCheckIns          DailyCheckIn[]
+  following              Follow[]            @relation("Follower")
+  followers              Follow[]            @relation("Following")
+  sentFriendRequests     FriendRequest[]     @relation("FriendRequestSender")
+  receivedFriendRequests FriendRequest[]     @relation("FriendRequestReceiver")
+  notifications          Notification[]
+  auditLogs              AdminAuditLog[]
+  addresses              Address[]
+  orders                 Order[]
+  pet                    Pet?
+
+  @@index([role, status])
+  @@index([createdAt])
+}
+
+
+model TreeSpecies {
+  id          String   @id @default(cuid())
+  name        String
+  region      Region
+  description String?
+  imageUrl    String
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([region, isActive, sortOrder])
+}
+
+model Tree {
+  id          String    @id @default(cuid())
+  treeCode    String    @unique
+  userId      String
+  name        String
+  region      Region
+  type        TreeType  @default(VIRTUAL)
+  stage       TreeStage @default(SEED)
+  waterDrops  Int       @default(0)
+  isPublic    Boolean   @default(true)
+  isCompleted Boolean   @default(false)
+  plantedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  owner        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  waterings    TreeWatering[]
+  transactions WalletTransaction[]
+
+  @@index([userId])
+  @@index([region, stage])
+  @@index([isPublic, isCompleted])
+}
+
+model TreeWatering {
+  id        String   @id @default(cuid())
+  senderId  String
+  treeId    String
+  amount    Int
+  message   String?
+  createdAt DateTime @default(now())
+
+  sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  tree   Tree @relation(fields: [treeId], references: [id], onDelete: Restrict)
+
+  @@index([senderId, createdAt])
+  @@index([treeId, createdAt])
+}
+
+model WalletTransaction {
+  id             String                @id @default(cuid())
+  userId         String
+  treeId         String?
+  type           WalletTransactionType
+  amount         Int
+  balanceAfter   Int
+  idempotencyKey String?               @unique
+  referenceType  String?
+  referenceId    String?
+  description    String?
+  createdAt      DateTime              @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tree Tree? @relation(fields: [treeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+model DailyCheckIn {
+  id           String   @id @default(cuid())
+  userId       String
+  checkInDate  DateTime @db.Date
+  rewardAmount Int      @default(5)
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, checkInDate])
+  @@index([checkInDate])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+}
+
+model FriendRequest {
+  id         String              @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  sender   User @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("FriendRequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("SYSTEM")
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model AdminAuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  entity    String
+  entityId  String?
+  oldData   Json?
+  newData   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([entity, entityId])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  recipient String
+  phone     String
+  province  String
+  district  String
+  ward      String
+  street    String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model RewardPolicy {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  amount      Int
+  isEnabled   Boolean  @default(true)
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  HIDDEN
+  ARCHIVED
+}
+
+model ProductCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  imageUrl    String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  name           String
+  slug           String        @unique
+  sku            String?       @unique
+  description    String?
+  price          Int
+  compareAtPrice Int?
+  stock          Int           @default(0)
+  imageUrl       String?
+  images         Json?
+  status         ProductStatus @default(DRAFT)
+  isFeatured     Boolean       @default(false)
+  isGreenProgram Boolean       @default(false)
+  categoryId     String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  category   ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orderItems OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([categoryId])
+  @@index([isFeatured, status])
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  BANK_TRANSFER
+  MOMO
+  VNPAY
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Banner {
+  id         String   @id @default(cuid())
+  title      String
+  subtitle   String?
+  imageUrl   String
+  buttonText String?
+  buttonUrl  String?
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String?
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderCode     String      @unique
+  userId        String
+  status        OrderStatus @default(PENDING)
+  subtotal      Int
+  shippingFee   Int         @default(0)
+  total         Int
+  recipientName String
+  phone         String
+  address       String
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items    OrderItem[]
+  payments Payment[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  productId   String?
+  productName String
+  sku         String?
+  imageUrl    String?
+  unitPrice   Int
+  quantity    Int
+  lineTotal   Int
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  orderId        String
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  amount         Int
+  transactionRef String?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([method, createdAt])
+  @@index([orderId])
+}
+
+
+model Pet {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  happiness  Int      @default(70)
+  energy     Int      @default(70)
+  growth     Int      @default(0)
+  careCount  Int      @default(0)
+  lastCareAt DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

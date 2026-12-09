@@ -39,3 +39,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# Local backups
+/backup-admin-wallet/
+/backup-tree-catalog/
+/backup-water-community-20261209-165430/
+
+# Backup files
+*.bak
+*.backup
+*.backup-*
+*.before-dynamic.bak

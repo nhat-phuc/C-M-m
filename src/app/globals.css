@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbfcf8;
+  --foreground: #203b2b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: Arial, Helvetica, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+button, a, input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #dcebd2;
+  color: #203b2b;
+}
+
+
+/* Bé Cỏ Mềm */
+.pet-mascot { animation: pet-bounce 3s ease-in-out infinite; }
+.pet-face { animation: pet-sway 3.5s ease-in-out infinite; }
+.pet-leaves { transform-origin: bottom center; animation: pet-leaf 2s ease-in-out infinite alternate; }
+.pet-eyes { animation: pet-blink 4s ease-in-out infinite; }
+@keyframes pet-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes pet-sway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes pet-leaf { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes pet-blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.15); } }
+
+
+/* Bé Cỏ Mềm đi dạo trên trang chủ */
+.pet-walker {
+  position: fixed;
+  z-index: 40;
+  left: 12px;
+  bottom: 105px;
+  width: 96px;
+  animation: pet-wander 24s ease-in-out infinite alternate;
+}
+.pet-walker-button {
+  border: 2px solid #d7e9c9;
+  cursor: pointer;
+  transition: transform .2s ease;
+}
+.pet-walker-button:hover { transform: scale(1.12); }
+.pet-walker-body { display: inline-block; animation: pet-walk-bounce .55s ease-in-out infinite alternate; }
+.pet-walker-leaves { display: inline-block; transform-origin: bottom center; animation: pet-walk-sway 1.2s ease-in-out infinite alternate; }
+.pet-popup { animation: pet-popup-in .2s ease-out; }
+@keyframes pet-wander {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(100vw - 125px)); }
+}
+@keyframes pet-walk-bounce {
+  from { transform: translateY(2px) rotate(-5deg); }
+  to { transform: translateY(-7px) rotate(5deg); }
+}
+@keyframes pet-walk-sway {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}
+@keyframes pet-popup-in {
+  from { opacity: 0; transform: translate(-50%, 10px) scale(.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-walker, .pet-walker-body, .pet-walker-leaves { animation: none; }
 }
