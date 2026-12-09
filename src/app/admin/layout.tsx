@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Leaf, LayoutDashboard, Users, Package, TreePine, Image,
   ShoppingCart, Wallet, Sprout, Megaphone, Settings,
-  ClipboardList, LogOut, Menu, X
+  ClipboardList, LogOut, Menu, X, KeyRound
 } from "lucide-react";
 import { useState } from "react";
 
@@ -40,6 +40,7 @@ const groups = [
     items: [
       { label: "Nhật ký quản trị", href: "/admin/nhat-ky", icon: ClipboardList },
       { label: "Cài đặt", href: "/admin/cai-dat", icon: Settings },
+      { label: "Tài khoản & Đổi mật khẩu", href: "/admin/tai-khoan", icon: KeyRound },
     ],
   },
 ];

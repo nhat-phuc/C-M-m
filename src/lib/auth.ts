@@ -1,10 +1,10 @@
 import { SignJWT, jwtVerify } from "jose";
 
-const secret = process.env.JWT_SECRET;
-
 function getSecret() {
+  const secret = process.env.JWT_SECRET?.trim();
+
   if (!secret || secret.length < 32) {
-    throw new Error("JWT_SECRET phải có ít nhất 32 ký tự trong file .env");
+    throw new Error("JWT_SECRET chưa được nạp hoặc có ít hơn 32 ký tự.");
   }
 
   return new TextEncoder().encode(secret);
